@@ -1,11 +1,12 @@
-#' Find best combination of windows
+#' Select greedy earliest-ending non-overlapping RT intervals
 #'
-#' @param df
+#' Expects `df` sorted in ascending order of `rt_max` and iteratively retains
+#' each interval whose `rt_min` is at or after the previous kept `rt_max`.
 #'
-#' @return A list containing the best filtered df and best summed height
+#' @param df Data frame sorted by `rt_max` with columns `rt_min` and `rt_max`
+#'
+#' @return A list of single-row data frames forming a greedy non-overlapping set
 #' @export
-#'
-#' @examples
 select_intervals <- function(df) {
   last_rt_max <- -Inf
 

@@ -40,6 +40,16 @@ if (!"example=TRUE" %in% args) {
   df_combined <- df_unknowns
 }
 
+## Report per-cutoff row and file counts entering downstream plots
+cutoff_counts <- df_combined |>
+  tidytable::summarise(
+    n_rows = tidytable::n(),
+    n_files = dplyr::n_distinct(filename),
+    .by = cutoff
+  )
+message("Per-cutoff counts (standards take 1 most-intense annotated row per file unless per_compound=TRUE):")
+print(cutoff_counts)
+
 ## Pivoting
 df_pivoted_before <- df_combined |>
   tidytable::distinct(cutoff, tidytable::all_of(SIGNAL_TYPES), ms1) |>
@@ -55,16 +65,20 @@ if (!"example=TRUE" %in% args) {
     tidytable::mutate(cutoff = cutoff |>
       stringi::stri_replace_last_regex(pattern = "_[0-9].*", replacement = ""))
 
-  ## Illustrating shared annotations and strategy
-  df_venn <- df_unknowns |>
-    tidytable::select(tidytable::all_of(SIGNAL_TYPES_FULL)) |>
-    tidytable::mutate(sum = rowSums(tidytable::across(tidytable::everything()))) |>
+  ## Illustrative single-feature schematic (explicitly selected as the feature
+  ## with minimal total signal across all annotated ion-type classes, not a cohort median)
+  df_venn_row <- df_unknowns |>
+    tidytable::mutate(sum = rowSums(tidytable::across(tidytable::all_of(SIGNAL_TYPES_FULL)))) |>
     tidytable::filter(sum == min(sum)) |>
-    head(1) |>
+    head(1)
+  message("Illustrative minimal-signal Venn feature (total signals = ", df_venn_row$sum, ", not representative average)")
+  df_venn <- df_venn_row |>
+    tidytable::select(tidytable::all_of(SIGNAL_TYPES_FULL)) |>
     venn_prepare_df()
 
   venn_simple <- df_venn |>
-    venn_plot_simple()
+    venn_plot_simple() +
+    ggplot2::labs(subtitle = "Illustrative single feature (minimal total signal)")
   # venn_simple
 
   venn_highlighted <- venn_simple |>

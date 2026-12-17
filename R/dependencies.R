@@ -8,9 +8,12 @@ dependencies <- list(
       "dplyr",
       "ggdist",
       "ggplot2",
+      "ggpubr",
       "ggtext",
       "khroma",
       "purrr",
+      "stringi",
+      "tidyr",
       "tidytable"
     ),
   "bioconductor" = NULL,
