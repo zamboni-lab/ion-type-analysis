@@ -1,21 +1,19 @@
 #' Import dirs
 #'
-#' @param dirs
-#' @param fun
-#' @param columns
+#' @param dirs List or character vector of directories containing feature tables
+#' @param fun Reader function taking `(file = ..., columns = ...)`
+#' @param columns Character vector of columns to keep
 #'
-#' @return
+#' @return A tidytable combining all files with normalized proportion columns
 #' @export
-#'
-#' @examples
 import_dirs <- function(dirs, fun, columns) {
-  purrr::map(paste(unlist(dirs)), .f = list.files, full.names = TRUE) |>
-    purrr::flatten() |>
-    purrr::map(\(x) fun(file = x, columns = columns)) |>
+  files <- purrr::map(paste(unlist(dirs)), .f = list.files, full.names = TRUE) |>
+    unlist(use.names = FALSE)
+  purrr::map(files, \(x) fun(file = x, columns = columns)) |>
     tidytable::bind_rows() |>
     tidytable::mutate(
-      ms1_common_percent = fragments / ms1,
-      ms2_common_percent = fragments / ms2,
-      fragmented_percent = fragmented / ms1
+      ms1_common_percent = ifelse(ms1 > 0, fragments / ms1, NA_real_),
+      ms2_common_percent = ifelse(ms2 > 0, fragments / ms2, NA_real_),
+      fragmented_percent = ifelse(ms1 > 0, fragmented / ms1, NA_real_)
     )
 }

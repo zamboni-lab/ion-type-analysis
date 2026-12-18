@@ -2,24 +2,24 @@ start <- Sys.time()
 
 args <- commandArgs(trailingOnly = TRUE)
 
-if (!("pkgload" %in% installed.packages())) {
-  install.packages(c("pkgload"))
+is_example <- "example=TRUE" %in% args
+
+## Load package and optionally install dependencies
+pkgload::load_all()
+if ("install=TRUE" %in% args || identical(Sys.getenv("ION_TYPE_AUTO_INSTALL"), "1")) {
+  install_dependencies_1(dependencies = dependencies)
+  install_dependencies_2(dependencies = dependencies)
 }
 
-## Load necessary dependencies
-pkgload::load_all()
-install_dependencies_1(dependencies = dependencies)
-install_dependencies_2(dependencies = dependencies)
-
 ## Switch for example mode
-if ("example=TRUE" %in% args) {
+if (is_example) {
   message("Running the example mode")
   path_dirs_unknowns <- list(di_tof_10_20ev_pos = "data/example/di_tof_10_20ev_pos")
 }
 
 ## Import
 ### Standards
-if (!"example=TRUE" %in% args) {
+if (!is_example) {
   df_standards <- path_dirs_standards |>
     import_dirs(fun = import_standards, columns = COLNAMES) |>
     tidytable::bind_rows() |>
@@ -33,7 +33,7 @@ df_unknowns <- path_dirs_unknowns |>
   tidytable::distinct()
 
 ## Combining
-if (!"example=TRUE" %in% args) {
+if (!is_example) {
   df_combined <- df_standards |>
     tidytable::bind_rows(df_unknowns)
 } else {
@@ -56,10 +56,10 @@ df_pivoted_before <- df_combined |>
   tidyr::pivot_longer(cols = tidytable::all_of(SIGNAL_TYPES)) |>
   tidytable::mutate(value = value / ms1)
 
-pal <- choose_pal(subclasses = length(SIGNAL_TYPES))
+pal_signals <- choose_pal(subclasses = length(SIGNAL_TYPES))
 
 ## Minimal
-if (!"example=TRUE" %in% args) {
+if (!is_example) {
   df_minimal <- df_combined |>
     tidytable::filter(cutoff %in% EXAMPLES) |>
     tidytable::mutate(cutoff = cutoff |>
@@ -79,18 +79,16 @@ if (!"example=TRUE" %in% args) {
   venn_simple <- df_venn |>
     venn_plot_simple() +
     ggplot2::labs(subtitle = "Illustrative single feature (minimal total signal)")
-  # venn_simple
 
-  venn_highlighted <- venn_simple |>
-    venn_plot_highlighted(df_venn = df_venn)
-  # venn_highlighted
-  ## Taking the first plots
+  venn_highlighted <- venn_plot_highlighted(df_venn = df_venn)
+
   rainplot_astral_before <- rainplots_by_group(
     df = df_pivoted_before |>
       tidytable::filter(cutoff == "lc_at_5_pos"),
     group = "name",
     value = "value",
-    axis_label = "Proportion of MS¹ centroids"
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
   )
 }
 rainplot_tof_2_before <- rainplots_by_group(
@@ -98,17 +96,19 @@ rainplot_tof_2_before <- rainplots_by_group(
     tidytable::filter(cutoff == "di_tof_10_20ev_pos"),
   group = "name",
   value = "value",
-  axis_label = "Proportion of MS¹ centroids"
+  axis_label = "Proportion of MS¹ centroids",
+  pal = pal_signals
 )
-# rainplot_tof_2_before
-rainplot_orbitrap_pos_before <- rainplots_by_group(
-  df = df_pivoted_before |>
-    tidytable::filter(cutoff == "di_ot_2.5_pos"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_orbitrap_pos_before
+if (!is_example) {
+  rainplot_orbitrap_pos_before <- rainplots_by_group(
+    df = df_pivoted_before |>
+      tidytable::filter(cutoff == "di_ot_2.5_pos"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+}
 
 ## Switching values to single identity only
 df_combined_single <- df_combined |>
@@ -132,72 +132,73 @@ df_minimal <- df_combined_single |>
     stringi::stri_replace_last_regex(pattern = "_[0-9].*", replacement = ""))
 
 ## Plotting
-rainplot_tof_1 <- rainplots_by_group(
-  df = df_pivoted |>
-    tidytable::filter(cutoff == "di_tof_0_20ev_pos"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_tof_1
 rainplot_tof_2 <- rainplots_by_group(
   df = df_pivoted |>
     tidytable::filter(cutoff == "di_tof_10_20ev_pos"),
   group = "name",
   value = "value",
-  axis_label = "Proportion of MS¹ centroids"
+  axis_label = "Proportion of MS¹ centroids",
+  pal = pal_signals
 )
-# rainplot_tof_2
-rainplot_tof_2_40ev <- rainplots_by_group(
-  df = df_pivoted |>
-    tidytable::filter(cutoff == "di_tof_10_40ev_pos"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_tof_2_40ev
-rainplot_tof_2_60ev <- rainplots_by_group(
-  df = df_pivoted |>
-    tidytable::filter(cutoff == "di_tof_10_60ev_pos"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_tof_2_60ev
-rainplot_tof_3 <- rainplots_by_group(
-  df = df_pivoted |>
-    tidytable::filter(cutoff == "di_tof_100_20ev_pos"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_tof_3
-rainplot_orbitrap_pos <- rainplots_by_group(
-  df = df_pivoted |>
-    tidytable::filter(cutoff == "di_ot_2.5_pos"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_orbitrap_pos
-rainplot_orbitrap_neg <- rainplots_by_group(
-  df = df_pivoted |>
-    tidytable::filter(cutoff == "di_ot_2.5_neg"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_orbitrap_neg
-rainplot_astral <- rainplots_by_group(
-  df = df_pivoted |>
-    tidytable::filter(cutoff == "lc_at_5_pos"),
-  group = "name",
-  value = "value",
-  axis_label = "Proportion of MS¹ centroids"
-)
-# rainplot_astral
 
-if (!"example=TRUE" %in% args) {
+if (!is_example) {
+  rainplot_tof_1 <- rainplots_by_group(
+    df = df_pivoted |>
+      tidytable::filter(cutoff == "di_tof_0_20ev_pos"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+  rainplot_tof_2_40ev <- rainplots_by_group(
+    df = df_pivoted |>
+      tidytable::filter(cutoff == "di_tof_10_40ev_pos"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+  rainplot_tof_2_60ev <- rainplots_by_group(
+    df = df_pivoted |>
+      tidytable::filter(cutoff == "di_tof_10_60ev_pos"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+  rainplot_tof_3 <- rainplots_by_group(
+    df = df_pivoted |>
+      tidytable::filter(cutoff == "di_tof_100_20ev_pos"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+  rainplot_orbitrap_pos <- rainplots_by_group(
+    df = df_pivoted |>
+      tidytable::filter(cutoff == "di_ot_2.5_pos"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+  rainplot_orbitrap_neg <- rainplots_by_group(
+    df = df_pivoted |>
+      tidytable::filter(cutoff == "di_ot_2.5_neg"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+  rainplot_astral <- rainplots_by_group(
+    df = df_pivoted |>
+      tidytable::filter(cutoff == "lc_at_5_pos"),
+    group = "name",
+    value = "value",
+    axis_label = "Proportion of MS¹ centroids",
+    pal = pal_signals
+  )
+
   rainplot_types_before <- ggpubr::ggarrange(
     rainplot_tof_2_before,
     rainplot_orbitrap_pos_before,
@@ -265,17 +266,17 @@ rainplot_fragmented_centroids <- rainplots_by_group(
   df = df_minimal,
   group = "cutoff",
   value = "fragmented_percent",
-  axis_label = "Proportion of MS¹ centroids fragmented"
+  axis_label = "Proportion of MS¹ centroids fragmented",
+  pal = pal
 )
-# rainplot_fragmented_centroids
 
 rainplot_fragmented_intensity <- rainplots_by_group(
   df = df_minimal,
   group = "cutoff",
   value = "fragmented_intensity_percent",
-  axis_label = "Proportion of MS¹ intensity fragmented"
+  axis_label = "Proportion of MS¹ intensity fragmented",
+  pal = pal
 )
-# rainplot_fragmented_intensity
 
 rainplot_fragmented <- ggpubr::ggarrange(rainplot_fragmented_centroids,
   rainplot_fragmented_intensity,

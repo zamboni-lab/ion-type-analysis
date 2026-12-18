@@ -14,20 +14,29 @@
 #' @export
 import_standards <- function(file, columns, per_compound = FALSE) {
   df <- tidytable::fread(file) |>
-    tidytable::select(tidytable::any_of(columns)) |>
-    tidytable::bind_rows(
-      columns |>
-        data.frame() |>
-        t() |>
-        tidytable::as_tidytable() |>
-        dplyr::mutate_all(
-          .funs = function(x) {
-            NA
-          }
-        )
-    ) |>
-    tidytable::filter(!is.na(ms1)) |>
-    tidytable::filter(!is.na(smiles))
+    tidytable::select(tidytable::any_of(columns))
+
+  col_names <- names(columns)
+  target_cols <- if (is.null(col_names)) {
+    unname(columns)
+  } else {
+    ifelse(nzchar(col_names), col_names, unname(columns))
+  }
+  for (col in target_cols) {
+    if (!col %in% names(df)) {
+      df[[col]] <- NA
+    }
+  }
+
+  df <- df |>
+    tidytable::filter(!is.na(ms1), !is.na(smiles))
+
+  if (nrow(df) == 0L) {
+    return(
+      df |>
+        tidytable::mutate(filename = character(), cutoff = character())
+    )
+  }
 
   if (isTRUE(per_compound)) {
     df <- df |>
