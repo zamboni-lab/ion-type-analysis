@@ -1,7 +1,7 @@
 [project]
 name = "ion-type-analysis"
 version = "0.0.1"
-description = "Short Description TODO"
+description = "R package and helper scripts for mass spectrometry ion-type and in-source fragmentation analysis."
 authors = [{ name = "Adriano Rutz", email = "rutz@imsb.biol.ethz.ch" }]
 license = "LICENSE"
 readme = "README.md"
@@ -13,13 +13,10 @@ classifiers = [
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
     "Framework :: Pytest",
-    "Framework :: tox",
-    "Framework :: Sphinx",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
-    "Programming Language :: Python :: 3.15",
     "Programming Language :: Python :: 3 :: Only"
 ]
 dependencies = [
@@ -35,56 +32,24 @@ Homepage = "https://github.com/zamboni-lab/ion-type-analysis"
 Repository = "https://github.com/zamboni-lab/ion-type-analysis"
 Documentation = "https://github.com/zamboni-lab/ion-type-analysis"
 
-[project.optional-dependencies]
-docs = [
-    "sphinx>=9.1.0",
-    "sphinx-rtd-theme>=3.1.0",
-    "sphinxcontrib-napoleon>=0.7",
-]
-
 [dependency-groups]
 dev = [
-    "black>=26.10.1",
-    "coverage>=7.16.2",
-    "flake8>=7.4.1",
-    "importlib-metadata>=9.0.1",
-    "isort>=9.0.2",
     "pytest>=9.1.1",
-    "pytest-asyncio>=1.4.0",
-    "pytest-cov>=7.1.0",
     "pytest-mock>=3.16.0",
-    "pytest-xdist>=3.8.0",
     "requests-mock>=1.12.1",
-    "tox>=4.65.4",
 ]
 
 [tool.uv]
 package = false
 
-[tool.black]
-line-length = 100
-target-version = ["py313"]
-
-[tool.isort]
-profile = "black"
-multi_line_output = 3
-line_length = 100
-include_trailing_comma = true
-reverse_relative = true
-
 [tool.pytest.ini_options]
+testpaths = ["tests"]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",
 ]
 
-[tool.doc8]
-max-line-length = 120
-
-[tool.flake8]
-# check  .flake8
-
 [tool.ruff]
-target-version = "py313"
+target-version = "py312"
 line-length = 88
 
 [tool.ruff.lint]
@@ -126,7 +91,4 @@ ban-relative-imports = "all"
 force-single-line = true
 lines-between-types = 1
 lines-after-imports = 2
-known-first-party = ["poetry_plugin_export"]
 required-imports = ["from __future__ import annotations"]
-
-[tool.setuptools_scm]

@@ -9,6 +9,7 @@
 #' @param title
 #' @param subtitle
 #' @param caption
+#' @param pal Optional character vector of fill/border colors (defaults to choose_pal)
 #'
 #' @return
 #' @export
@@ -20,9 +21,15 @@ rainplots_by_group <- function(df,
                                axis_label = "",
                                title = "",
                                subtitle = "",
-                               caption = "") {
-  df |>
-    dplyr::filter(!is.na(!!as.name(group))) |>
+                               caption = "",
+                               pal = NULL) {
+  df_filtered <- df |>
+    dplyr::filter(!is.na(!!as.name(group)))
+  if (is.null(pal)) {
+    n_groups <- length(unique(df_filtered[[group]]))
+    pal <- choose_pal(subclasses = max(1L, n_groups))
+  }
+  df_filtered |>
     ggplot2::ggplot(ggplot2::aes(
       x = !!as.name(group),
       y = !!as.name(value),

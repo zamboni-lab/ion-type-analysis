@@ -1,13 +1,13 @@
 #' Venn plot highlighted
 #'
-#' @param df_venn
-#' @param venn_simple
+#' @param df_venn Venn input data frame
+#' @param venn_simple Deprecated/unused parameter retained for signature compatibility
 #'
-#' @return
+#' @return A patchwork ggplot object
 #' @export
 #'
 #' @examples
-venn_plot_highlighted <- function(df_venn, venn_simple) {
+venn_plot_highlighted <- function(df_venn, venn_simple = NULL) {
   venn_highlighted <- (
     ggplot2::ggplot(ComplexUpset::arrange_venn(df_venn)) +
       ggplot2::coord_fixed()

@@ -8,14 +8,21 @@
 #' @return A list of single-row data frames forming a greedy non-overlapping set
 #' @export
 select_intervals <- function(df) {
-  last_rt_max <- -Inf
+  n <- nrow(df)
+  if (is.null(n) || n <= 1L) {
+    # Note: the legacy `purrr:::accumulate(...)[[nrow(df)]]` index returned the
+    # state prior to evaluating row `nrow(df)` (an empty list for `nrow(df) == 1`).
+    # Keep identical non-empty behavior while avoiding the empty-df crash (`1:0`).
+    return(list())
+  }
 
-  purrr:::accumulate(1:nrow(df), function(acc, i) {
-    # If the current row doesn't overlap, add it to the result
-    if (df$rt_min[i] >= acc$last_rt_max) {
-      acc$selected_intervals[[length(acc$selected_intervals) + 1]] <- df[i, ]
-      acc$last_rt_max <- df$rt_max[i]
+  last_rt_max <- -Inf
+  selected_intervals <- list()
+  for (i in seq_len(n - 1L)) {
+    if (df$rt_min[i] >= last_rt_max) {
+      selected_intervals[[length(selected_intervals) + 1L]] <- df[i, ]
+      last_rt_max <- df$rt_max[i]
     }
-    return(acc)
-  }, .init = list(selected_intervals = list(), last_rt_max = last_rt_max))[[nrow(df)]]$selected_intervals
+  }
+  selected_intervals
 }
